@@ -903,6 +903,18 @@ def format_number(value, digits=2):
 
 with st.sidebar:
 
+    st.markdown(
+        """
+        <style>
+            [data-testid="stSidebar"] [data-testid="stNumberInput"] input,
+            [data-testid="stSidebar"] [data-testid="stNumberInput"] button {
+                color: #000000 !important;
+            }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
     st.markdown("## GC Content Analyzer")
 
     st.caption("Nucleotide composition and GC distribution")
@@ -961,8 +973,6 @@ with st.sidebar:
     )
 
     st.caption("Scientific sequence analysis | Streamlit")
-
-
 # ============================================================
 # 9. MAIN INPUT WORKSPACE
 # ============================================================
