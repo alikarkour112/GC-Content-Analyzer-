@@ -1,4 +1,3 @@
-
 import io
 import json
 import re
@@ -907,8 +906,10 @@ with st.sidebar:
         """
         <style>
             [data-testid="stSidebar"] [data-testid="stNumberInput"] input,
-            [data-testid="stSidebar"] [data-testid="stNumberInput"] button {
+            [data-testid="stSidebar"] [data-testid="stNumberInput"] button,
+            [data-testid="stSidebar"] [data-testid="stNumberInput"] button svg {
                 color: #000000 !important;
+                fill: #000000 !important;
             }
         </style>
         """,
