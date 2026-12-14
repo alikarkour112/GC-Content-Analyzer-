@@ -1,3 +1,4 @@
+
 import io
 import json
 import re
@@ -235,8 +236,6 @@ def calculate_sequence_metrics(
     """
     Calculate nucleotide composition and GC-related statistics.
 
-    GC% = (G + C) / (A + T + G + C) * 100
-
     Ambiguous nucleotides are excluded from the canonical
     nucleotide denominator.
     """
@@ -327,11 +326,7 @@ def calculate_gc_skew(sequence):
 
 
 def sliding_window_analysis(sequence, window_size, step_size):
-    """
-    Calculate GC content and GC skew across overlapping windows.
-
-    Windows containing no canonical bases are reported as NaN.
-    """
+    """Calculate GC content and GC skew across overlapping windows."""
 
     results = []
 
@@ -382,12 +377,7 @@ def sliding_window_analysis(sequence, window_size, step_size):
 
 
 def cumulative_gc_skew(sequence):
-    """
-    Calculate cumulative GC skew.
-
-    Cumulative GC skew is the running sum of G-C differences
-    divided by the total number of G and C bases encountered.
-    """
+    """Calculate cumulative GC skew."""
 
     cumulative = 0
     gc_total = 0
@@ -419,12 +409,7 @@ def cumulative_gc_skew(sequence):
 
 
 def calculate_codon_gc(sequence):
-    """
-    Calculate GC1, GC2 and GC3 for a coding sequence.
-
-    The input must be an explicitly designated coding sequence.
-    Ambiguous codons are excluded from positional calculations.
-    """
+    """Calculate GC1, GC2 and GC3 for a coding sequence."""
 
     sequence, sequence_type = validate_sequence(sequence)
 
@@ -976,7 +961,9 @@ with st.sidebar:
     )
 
     st.caption("Scientific sequence analysis | Streamlit")
-    # ============================================================
+
+
+# ============================================================
 # 9. MAIN INPUT WORKSPACE
 # ============================================================
 
@@ -989,183 +976,119 @@ st.caption(
 
 st.divider()
 
-tab_input, tab_help = st.tabs([
-    "Sequence Input",
-    "Methodology & Help"
-])
-
 sequences = []
 
-with tab_input:
+input_method = st.radio(
+    "Select input method",
+    [
+        "Upload Biological File",
+        "Paste Sequence"
+    ],
+    horizontal=True
+)
 
-    input_method = st.radio(
-        "Select input method",
-        [
-            "Upload Biological File",
-            "Paste Sequence"
-        ],
-        horizontal=True
+if input_method == "Upload Biological File":
+
+    uploaded_files = st.file_uploader(
+        "Upload FASTA or GenBank files",
+        type=["fasta", "fa", "fas", "fna", "ffn", "gb", "gbk", "genbank"],
+        accept_multiple_files=True,
+        help="Select and upload multiple FASTA/GenBank files in one batch."
     )
 
-    if input_method == "Upload Biological File":
+    if uploaded_files:
 
-        uploaded_files = st.file_uploader(
-            "Upload FASTA or GenBank files",
-            type=["fasta", "fa", "fas", "fna", "ffn", "gb", "gbk", "genbank"],
-            accept_multiple_files=True,
-            help="Select and upload multiple FASTA/GenBank files in one batch."
-        )
+        file_errors = []
+        sequences = []
 
-        if uploaded_files:
-
-            file_errors = []
-            sequences = []
-
-            for uploaded_file in uploaded_files:
-                try:
-                    file_sequences = parse_uploaded_file(uploaded_file)
-                    sequences.extend(file_sequences)
-                except Exception as error:
-                    file_errors.append(f"{uploaded_file.name}: {error}")
-
-            if sequences:
-                st.success(
-                    f"Successfully loaded {len(sequences)} sequence(s) "
-                    f"from {len(uploaded_files) - len(file_errors)} file(s)."
-                )
-
-                preview_df = pd.DataFrame([
-                    {
-                        "Source File": s.get("source_file", ""),
-                        "Sequence ID": s.get("original_id", s["id"]),
-                        "Description": s["description"],
-                        "Type": s["type"],
-                        "Length": len(s["sequence"])
-                    }
-                    for s in sequences
-                ])
-
-                st.dataframe(
-                    preview_df,
-                    use_container_width=True,
-                    hide_index=True
-                )
-
-            for file_error in file_errors:
-                st.error(f"File processing error: {file_error}")
-
-            if not sequences and not file_errors:
-                st.warning("No valid sequences were found in the uploaded files.")
-
-    else:
-
-        raw_sequence = st.text_area(
-            "Enter DNA or RNA sequence",
-            height=180,
-            placeholder=(
-                ">Sequence_1\n"
-                "ATGCGCGATCGATCGATCGATCG"
-            )
-        )
-
-        if raw_sequence.strip():
-
+        for uploaded_file in uploaded_files:
             try:
-                if raw_sequence.lstrip().startswith(">"):
+                file_sequences = parse_uploaded_file(uploaded_file)
+                sequences.extend(file_sequences)
+            except Exception as error:
+                file_errors.append(f"{uploaded_file.name}: {error}")
 
-                    records = list(
-                        SeqIO.parse(
-                            io.StringIO(raw_sequence),
-                            "fasta"
-                        )
+        if sequences:
+            st.success(
+                f"Successfully loaded {len(sequences)} sequence(s) "
+                f"from {len(uploaded_files) - len(file_errors)} file(s)."
+            )
+
+            preview_df = pd.DataFrame([
+                {
+                    "Source File": s.get("source_file", ""),
+                    "Sequence ID": s.get("original_id", s["id"]),
+                    "Description": s["description"],
+                    "Type": s["type"],
+                    "Length": len(s["sequence"])
+                }
+                for s in sequences
+            ])
+
+            st.dataframe(
+                preview_df,
+                use_container_width=True,
+                hide_index=True
+            )
+
+        for file_error in file_errors:
+            st.error(f"File processing error: {file_error}")
+
+        if not sequences and not file_errors:
+            st.warning("No valid sequences were found in the uploaded files.")
+
+else:
+
+    raw_sequence = st.text_area(
+        "Enter DNA or RNA sequence",
+        height=180,
+        placeholder=(
+            ">Sequence_1\n"
+            "ATGCGCGATCGATCGATCGATCG"
+        )
+    )
+
+    if raw_sequence.strip():
+
+        try:
+            if raw_sequence.lstrip().startswith(">"):
+
+                records = list(
+                    SeqIO.parse(
+                        io.StringIO(raw_sequence),
+                        "fasta"
+                    )
+                )
+
+                if not records:
+                    raise ValueError("No FASTA records were found.")
+
+                sequences = []
+
+                for record in records:
+
+                    seq, seq_type = validate_sequence(
+                        str(record.seq)
                     )
 
-                    if not records:
-                        raise ValueError("No FASTA records were found.")
+                    sequences.append({
+                        "id": record.id,
+                        "original_id": record.id,
+                        "source_file": "Pasted FASTA",
+                        "description": record.description,
+                        "sequence": seq,
+                        "type": seq_type
+                    })
 
-                    sequences = []
+            else:
+                sequences = parse_raw_sequence(raw_sequence)
 
-                    for record in records:
+            st.success(
+                f"Loaded {len(sequences)} sequence(s) successfully."
+            )
 
-                        seq, seq_type = validate_sequence(
-                            str(record.seq)
-                        )
-
-                        sequences.append({
-                            "id": record.id,
-                            "original_id": record.id,
-                            "source_file": "Pasted FASTA",
-                            "description": record.description,
-                            "sequence": seq,
-                            "type": seq_type
-                        })
-
-                else:
-                    sequences = parse_raw_sequence(raw_sequence)
-
-                st.success(
-                    f"Loaded {len(sequences)} sequence(s) successfully."
-                )
-
-            except Exception as error:
-                st.error(f"Sequence validation error: {error}")
-
-
-with tab_help:
-
-    section_title("Scientific Methodology")
-
-    st.markdown("""
-    **1. GC Content**
-
-    GC content represents the percentage of guanine and cytosine
-    among canonical nucleotides.
-
-    \\[
-    GC\\% = \\frac{G+C}{A+T+G+C}\\times100
-    \\]
-
-    For RNA, U replaces T.
-
-    **2. AT Content**
-
-    \\[
-    AT\\% = \\frac{A+T}{A+T+G+C}\\times100
-    \\]
-
-    For RNA, use A+U instead of A+T.
-
-    **3. GC Skew**
-
-    \\[
-    GC\\ Skew = \\frac{G-C}{G+C}
-    \\]
-
-    Positive values indicate more G than C, while negative values
-    indicate more C than G.
-
-    **4. Cumulative GC Skew**
-
-    The cumulative value tracks the running difference between G
-    and C, normalized by the number of G and C bases encountered.
-
-    **5. Sliding Window Analysis**
-
-    A sequence is divided into overlapping windows. GC content
-    and GC skew are calculated independently for each window.
-
-    **6. GC1, GC2 and GC3**
-
-    These represent GC percentages at the first, second and third
-    nucleotide positions of complete coding codons, respectively.
-    Only unambiguous codons are included.
-    """)
-
-    st.info(
-        "GC content alone cannot establish evolutionary relationships, "
-        "pathogenicity, host adaptation, or viral family identity. "
-        "Interpret comparative results in their biological context."
-    )
+        except Exception as error:
+            st.error(f"Sequence validation error: {error}")
 
 
 # ============================================================
